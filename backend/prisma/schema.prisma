@@ -1,0 +1,278 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  stock_manager
+  delivery_worker
+}
+
+enum OrderStatus {
+  pending
+  preparing
+  delivering
+  completed
+}
+
+enum PaymentStatus {
+  paid
+  unpaid
+  partial
+}
+
+enum DeliveryStatus {
+  assigned
+  picked_up
+  on_the_way
+  delivered
+  failed
+}
+
+enum DeliveryEventType {
+  assigned
+  pickup_confirmed
+  route_started
+  arrived_client
+  delivery_confirmed
+  delivery_failed
+}
+
+enum PaymentMethod {
+  cash
+  card
+  transfer
+  mobile_payment
+}
+
+enum LedgerEntryType {
+  income
+  expense
+}
+
+enum LedgerReferenceType {
+  payment
+  expense
+}
+
+enum StockMovementType {
+  in
+  out
+  adjustment
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String   @unique
+  password  String
+  role      Role
+  createdAt DateTime @default(now()) @map("created_at")
+
+  workerOrders Order[] @relation("WorkerOrders")
+  deliveries   Delivery[]
+
+  @@map("users")
+}
+
+model Client {
+  id            String   @id @default(cuid())
+  name          String
+  address       String
+  phone         String
+  creditBalance Decimal  @default(0) @db.Decimal(12, 2) @map("credit_balance")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  orders Order[]
+  payments Payment[]
+
+  @@map("clients")
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  name          String
+  category      String
+  purchasePrice Decimal  @db.Decimal(12, 2) @map("purchase_price")
+  salePrice     Decimal  @db.Decimal(12, 2) @map("sale_price")
+  stockQuantity Int      @default(0) @map("stock_quantity")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  orderItems     OrderItem[]
+  stockMovements StockMovement[]
+
+  @@index([name])
+  @@index([category])
+  @@map("products")
+}
+
+model Order {
+  id        String      @id @default(cuid())
+  clientId  String      @map("client_id")
+  workerId  String      @map("worker_id")
+  status    OrderStatus @default(pending)
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  client Client @relation(fields: [clientId], references: [id])
+  worker User   @relation("WorkerOrders", fields: [workerId], references: [id])
+
+  items   OrderItem[]
+  invoice Invoice?
+  delivery Delivery?
+
+  @@index([clientId])
+  @@index([workerId])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String @id @default(cuid())
+  orderId   String @map("order_id")
+  productId String @map("product_id")
+  quantity  Int
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@unique([orderId, productId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  orderId       String        @unique @map("order_id")
+  totalAmount   Decimal       @db.Decimal(12, 2) @map("total_amount")
+  paymentStatus PaymentStatus @default(unpaid) @map("payment_status")
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([paymentStatus])
+  @@map("invoices")
+}
+
+model Delivery {
+  id            String         @id @default(cuid())
+  orderId       String         @unique @map("order_id")
+  workerId      String         @map("worker_id")
+  vehicle       String?
+  deliveryStatus DeliveryStatus @default(assigned) @map("delivery_status")
+  startedAt     DateTime?      @map("started_at")
+  completedAt   DateTime?      @map("completed_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  order  Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  worker User  @relation(fields: [workerId], references: [id])
+
+  events DeliveryEvent[]
+  proof  DeliveryProof?
+
+  @@index([workerId])
+  @@index([deliveryStatus])
+  @@map("deliveries")
+}
+
+model DeliveryEvent {
+  id         String           @id @default(cuid())
+  deliveryId String           @map("delivery_id")
+  eventType  DeliveryEventType @map("event_type")
+  note       String?
+  latitude   Decimal?         @db.Decimal(9, 6)
+  longitude  Decimal?         @db.Decimal(9, 6)
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+
+  @@index([deliveryId])
+  @@index([eventType])
+  @@map("delivery_events")
+}
+
+model DeliveryProof {
+  id          String   @id @default(cuid())
+  deliveryId  String   @map("delivery_id")
+  photoUrl    String?  @map("photo_url")
+  signatureUrl String? @map("signature_url")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+
+  @@unique([deliveryId])
+  @@map("delivery_proofs")
+}
+
+model Payment {
+  id           String        @id @default(cuid())
+  clientId     String        @map("client_id")
+  invoiceId    String        @map("invoice_id")
+  amount       Decimal       @db.Decimal(12, 2)
+  paymentMethod PaymentMethod @map("payment_method")
+  paymentDate  DateTime      @default(now()) @map("payment_date")
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  client  Client  @relation(fields: [clientId], references: [id])
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  ledgerEntry LedgerEntry? @relation("PaymentLedger")
+
+  @@index([clientId])
+  @@index([invoiceId])
+  @@index([paymentMethod])
+  @@map("payments")
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  category    String
+  description String?
+  amount      Decimal  @db.Decimal(12, 2)
+  expenseDate DateTime @default(now()) @map("expense_date")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  ledgerEntry LedgerEntry? @relation("ExpenseLedger")
+
+  @@index([category])
+  @@index([expenseDate])
+  @@map("expenses")
+}
+
+model LedgerEntry {
+  id            String            @id @default(cuid())
+  referenceType LedgerReferenceType @map("reference_type")
+  referenceId   String            @unique @map("reference_id")
+  amount        Decimal           @db.Decimal(12, 2)
+  entryType     LedgerEntryType   @map("entry_type")
+  createdAt     DateTime          @default(now()) @map("created_at")
+
+  paymentId String? @unique @map("payment_id")
+  expenseId String? @unique @map("expense_id")
+
+  payment Payment? @relation("PaymentLedger", fields: [paymentId], references: [id], onDelete: Cascade)
+  expense Expense? @relation("ExpenseLedger", fields: [expenseId], references: [id], onDelete: Cascade)
+
+  @@index([referenceType])
+  @@index([entryType])
+  @@map("ledger")
+}
+
+model StockMovement {
+  id           String            @id @default(cuid())
+  productId    String            @map("product_id")
+  quantity     Int
+  movementType StockMovementType @map("movement_type")
+  createdAt    DateTime          @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([productId])
+  @@index([movementType])
+  @@map("stock_movements")
+}

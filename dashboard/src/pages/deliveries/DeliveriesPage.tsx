@@ -1,5 +1,6 @@
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Dialog,
@@ -211,42 +212,24 @@ export const DeliveriesPage = () => {
         <DialogTitle>Assign delivery</DialogTitle>
         <DialogContent>
           <Box sx={{ mt: 1, display: "grid", gap: 2 }}>
-            <FormControl>
-              <InputLabel>Order</InputLabel>
-              <Select label="Order" value={assignForm.order_id} onChange={(e) => setAssignForm({ ...assignForm, order_id: e.target.value })}>
-                {assignOrders.map((o) => (
-                  <MenuItem key={o.id} value={o.id}>
-                    {o.id} {o.client?.name ? `— ${o.client.name}` : ""}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <FormControl>
-              <InputLabel>Worker</InputLabel>
-              <Select label="Worker" value={assignForm.worker_id} onChange={(e) => setAssignForm({ ...assignForm, worker_id: e.target.value })}>
-                {assignWorkers.map((w) => (
-                  <MenuItem key={w.id} value={w.id}>
-                    {w.name} ({w.phone})
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            <Autocomplete
+              options={assignOrders}
+              getOptionLabel={(o) => `${o.id} ${o.client?.name ? `— ${o.client.name}` : ""}`}
+              value={assignOrders.find((o) => o.id === assignForm.order_id) || null}
+              onChange={(_, v) => setAssignForm({ ...assignForm, order_id: v?.id || "" })}
+              renderInput={(params) => <TextField {...params} label="Order" />}
+            />
+            <Autocomplete
+              options={assignWorkers}
+              getOptionLabel={(w) => `${w.name} (${w.phone})`}
+              value={assignWorkers.find((w) => w.id === assignForm.worker_id) || null}
+              onChange={(_, v) => setAssignForm({ ...assignForm, worker_id: v?.id || "" })}
+              renderInput={(params) => <TextField {...params} label="Worker" />}
+            />
             <TextField
               label="Vehicle (optional)"
               value={assignForm.vehicle ?? ""}
               onChange={(e) => setAssignForm({ ...assignForm, vehicle: e.target.value })}
-            />
-            <TextField
-              label="Order ID (manual)"
-              value={assignForm.order_id}
-              onChange={(e) => setAssignForm({ ...assignForm, order_id: e.target.value })}
-              placeholder="Paste Order cuid if needed"
-            />
-            <TextField
-              label="Worker ID (manual)"
-              value={assignForm.worker_id}
-              onChange={(e) => setAssignForm({ ...assignForm, worker_id: e.target.value })}
-              placeholder="Paste User cuid if needed"
             />
           </Box>
         </DialogContent>

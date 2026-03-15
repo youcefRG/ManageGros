@@ -542,6 +542,24 @@ const swaggerSpec = {
           { name: "search", in: "query", schema: { type: "string" } }
         ],
         responses: { 200: { description: "OK", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiResponse" } } } } }
+      },
+      post: {
+        tags: ["Users"],
+        requestBody: { required: true, content: { "application/json": { schema: { type: "object" } } } },
+        responses: { 200: { description: "OK", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiResponse" } } } } }
+      }
+    },
+    "/users/{id}": {
+      put: {
+        tags: ["Users"],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        requestBody: { required: true, content: { "application/json": { schema: { type: "object" } } } },
+        responses: { 200: { description: "OK", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiResponse" } } } } }
+      },
+      delete: {
+        tags: ["Users"],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        responses: { 200: { description: "OK", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiResponse" } } } } }
       }
     },
     "/expenses": {

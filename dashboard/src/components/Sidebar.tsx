@@ -17,6 +17,7 @@ import PaymentsIcon from "@mui/icons-material/Payments";
 import MoneyOffIcon from "@mui/icons-material/MoneyOff";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import SettingsIcon from "@mui/icons-material/Settings";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import { NavLink } from "react-router-dom";
 
 const drawerWidth = 260;
@@ -31,7 +32,8 @@ const navItems = [
   { to: "/payments", label: "Payments", icon: <PaymentsIcon /> },
   { to: "/expenses", label: "Expenses", icon: <MoneyOffIcon /> },
   { to: "/reports", label: "Reports", icon: <BarChartIcon /> },
-  { to: "/settings", label: "Settings", icon: <SettingsIcon /> }
+  { to: "/settings", label: "Settings", icon: <SettingsIcon /> },
+  { to: "/users", label: "Users", icon: <ManageAccountsIcon /> }
 ];
 
 type Props = {

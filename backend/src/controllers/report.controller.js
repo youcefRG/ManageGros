@@ -50,4 +50,10 @@ const deliveryPerformance = asyncHandler(async (req, res) => {
   return ok(res, { report }, "");
 });
 
-module.exports = { sales, products, clients, profit, expenses, deliveryPerformance };
+const trend = asyncHandler(async (req, res) => {
+  const monthsCount = parseInt(req.query.months) || 6;
+  const report = await reportService.trendReport(monthsCount);
+  return ok(res, { report }, "");
+});
+
+module.exports = { sales, products, clients, profit, expenses, deliveryPerformance, trend };

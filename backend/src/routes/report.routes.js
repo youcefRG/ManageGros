@@ -14,5 +14,6 @@ router.get("/clients", reportController.clients);
 router.get("/profit", reportController.profit);
 router.get("/expenses", reportController.expenses);
 router.get("/delivery-performance", reportController.deliveryPerformance);
+router.get("/trend", reportController.trend);
 
 module.exports = { reportRoutes: router };

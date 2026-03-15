@@ -78,3 +78,11 @@ export type Expense = {
   createdAt: string;
 };
 
+export type User = {
+  id: string;
+  name: string;
+  phone: string;
+  role: "admin" | "stock_manager" | "delivery_worker";
+  createdAt: string;
+};
+

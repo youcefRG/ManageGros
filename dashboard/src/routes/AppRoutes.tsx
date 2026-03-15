@@ -15,6 +15,7 @@ const PaymentsPage = lazy(() => import("../pages/payments/PaymentsPage").then((m
 const ExpensesPage = lazy(() => import("../pages/expenses/ExpensesPage").then((m) => ({ default: m.ExpensesPage })));
 const ReportsPage = lazy(() => import("../pages/reports/ReportsPage").then((m) => ({ default: m.ReportsPage })));
 const SettingsPage = lazy(() => import("../pages/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const UsersPage = lazy(() => import("../pages/users/UsersPage").then((m) => ({ default: m.UsersPage })));
 
 const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
   const { token } = useAuth();
@@ -126,6 +127,14 @@ export const AppRoutes = () => {
           element={
             <Suspense fallback={null}>
               <SettingsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="users"
+          element={
+            <Suspense fallback={null}>
+              <UsersPage />
             </Suspense>
           }
         />

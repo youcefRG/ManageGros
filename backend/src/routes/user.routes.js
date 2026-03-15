@@ -7,6 +7,9 @@ const router = express.Router();
 router.use(authMiddleware);
 
 router.get("/", userController.list);
+router.post("/", userController.create);
+router.put("/:id", userController.update);
+router.delete("/:id", userController.remove);
 
 module.exports = { userRoutes: router };
 

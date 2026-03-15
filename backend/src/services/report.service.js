@@ -177,7 +177,7 @@ const deliveryPerformanceReport = async ({ from, to }) => {
     by: ["workerId"],
     where: { ...where, deliveryStatus: "delivered" },
     _count: { _all: true },
-    orderBy: { _count: { _all: "desc" } },
+    orderBy: { _count: { workerId: "desc" } },
     take: 1
   });
 
@@ -201,11 +201,38 @@ const deliveryPerformanceReport = async ({ from, to }) => {
   };
 };
 
+const trendReport = async (monthsCount = 6) => {
+  const now = new Date();
+  const months = Array.from({ length: monthsCount }).map((_, idx) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (monthsCount - 1 - idx), 1);
+    const from = new Date(d.getFullYear(), d.getMonth(), 1);
+    const to = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
+    return { label: d.toLocaleString("en-US", { month: "short" }), from, to };
+  });
+
+  const points = await Promise.all(
+    months.map(async (m) => {
+      const [sales, profit] = await Promise.all([
+        salesReport({ from: m.from, to: m.to }),
+        profitReport({ from: m.from, to: m.to })
+      ]);
+      return {
+        month: m.label,
+        sales: sales.totalInvoiced,
+        profit: profit.netProfit
+      };
+    })
+  );
+
+  return points;
+};
+
 module.exports = {
   salesReport,
   productsReport,
   clientsReport,
   profitReport,
   expensesReport,
-  deliveryPerformanceReport
+  deliveryPerformanceReport,
+  trendReport
 };

@@ -43,12 +43,13 @@ export const ReportsPage = () => {
 
   useEffect(() => {
     const run = async () => {
-      const [salesRes, prodRes, profitRes, expRes, delRes] = await Promise.all([
+      const [salesRes, prodRes, profitRes, expRes, delRes, trendRes] = await Promise.all([
         apiClient.get<ApiResponse<{ report: SalesReport }>>("/reports/sales"),
         apiClient.get<ApiResponse<{ report: { items: ProductReportItem[] } }>>("/reports/products"),
         apiClient.get<ApiResponse<{ report: ProfitReport }>>("/reports/profit"),
         apiClient.get<ApiResponse<{ report: ExpensesReport }>>("/reports/expenses"),
-        apiClient.get<ApiResponse<{ report: DeliveryPerformanceReport }>>("/reports/delivery-performance")
+        apiClient.get<ApiResponse<{ report: DeliveryPerformanceReport }>>("/reports/delivery-performance"),
+        apiClient.get<ApiResponse<{ report: Array<{ month: string; sales: string; profit: string }> }>>("/reports/trend")
       ]);
 
       setSales(salesRes.data.data.report);
@@ -56,34 +57,13 @@ export const ReportsPage = () => {
       setProfit(profitRes.data.data.report);
       setExpenses(expRes.data.data.report);
       setDeliveryPerf(delRes.data.data.report);
-
-      const now = new Date();
-      const months = Array.from({ length: 6 }).map((_, idx) => {
-        const d = new Date(now.getFullYear(), now.getMonth() - (5 - idx), 1);
-        const from = new Date(d.getFullYear(), d.getMonth(), 1);
-        const to = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
-        return { label: d.toLocaleString(undefined, { month: "short" }), from, to };
-      });
-
-      const points = await Promise.all(
-        months.map(async (m) => {
-          const [mSales, mProfit] = await Promise.all([
-            apiClient.get<ApiResponse<{ report: SalesReport }>>(
-              `/reports/sales?from=${encodeURIComponent(m.from.toISOString())}&to=${encodeURIComponent(m.to.toISOString())}`
-            ),
-            apiClient.get<ApiResponse<{ report: ProfitReport }>>(
-              `/reports/profit?from=${encodeURIComponent(m.from.toISOString())}&to=${encodeURIComponent(m.to.toISOString())}`
-            )
-          ]);
-          return {
-            month: m.label,
-            sales: Number(mSales.data.data.report.totalInvoiced) || 0,
-            profit: Number(mProfit.data.data.report.netProfit) || 0
-          };
-        })
+      setTrend(
+        trendRes.data.data.report.map((p) => ({
+          month: p.month,
+          sales: Number(p.sales) || 0,
+          profit: Number(p.profit) || 0
+        }))
       );
-
-      setTrend(points);
     };
     run();
   }, []);

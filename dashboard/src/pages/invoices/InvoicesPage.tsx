@@ -1,5 +1,6 @@
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Dialog,
@@ -195,23 +196,12 @@ export const InvoicesPage = () => {
         <DialogContent>
           <Box sx={{ mt: 1, display: "grid", gap: 2 }}>
             {createError ? <Alert severity="error">{createError}</Alert> : null}
-            <FormControl>
-              <InputLabel>Order</InputLabel>
-              <Select label="Order" value={orderId} onChange={(e) => setOrderId(e.target.value as string)}>
-                {orders
-                  .filter((o) => !o.invoice)
-                  .map((o) => (
-                    <MenuItem key={o.id} value={o.id}>
-                      {o.id} {o.client?.name ? `— ${o.client.name}` : ""}
-                    </MenuItem>
-                  ))}
-              </Select>
-            </FormControl>
-            <TextField
-              label="Order ID (manual)"
-              value={orderId}
-              onChange={(e) => setOrderId(e.target.value)}
-              placeholder="Paste Order cuid if needed"
+            <Autocomplete
+              options={orders.filter((o) => !o.invoice)}
+              getOptionLabel={(o) => `${o.id} ${o.client?.name ? `— ${o.client.name}` : ""}`}
+              value={orders.find((o) => o.id === orderId) || null}
+              onChange={(_, v) => setOrderId(v?.id || "")}
+              renderInput={(params) => <TextField {...params} label="Order" />}
             />
             <FormControl>
               <InputLabel>Payment status</InputLabel>

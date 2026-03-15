@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Button,
   Dialog,
@@ -15,20 +16,35 @@ import { apiClient } from "../../api/apiClient";
 import type { ApiResponse, Paginated } from "../../api/types";
 import type { Expense } from "../../api/models";
 import { DataTable } from "../../components/DataTable";
+import { useToast } from "../../components/ToastProvider";
 import { formatCurrency } from "../../utils/formatCurrency";
 
 export const ExpensesPage = () => {
+  const { showToast } = useToast();
   const [items, setItems] = useState<Expense[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ category: "", description: "", amount: 0 });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState("");
 
   const load = async () => {
-    const res = await apiClient.get<ApiResponse<Paginated<Expense>>>(`/expenses?page=${page}&limit=${limit}`);
-    setItems(res.data.data.items);
-    setTotal(res.data.data.total);
+    setLoading(true);
+    setError(null);
+    try {
+      const q = new URLSearchParams({ page: String(page), limit: String(limit) });
+      if (categoryFilter) q.set("category", categoryFilter);
+      const res = await apiClient.get<ApiResponse<Paginated<Expense>>>(`/expenses?${q.toString()}`);
+      setItems(res.data.data.items);
+      setTotal(res.data.data.total);
+    } catch (err: any) {
+      setError(err?.response?.data?.message ?? "Failed to load expenses");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -49,17 +65,36 @@ export const ExpensesPage = () => {
     <Stack spacing={2}>
       <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }} justifyContent="space-between">
         <Typography variant="h5">Expenses</Typography>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => {
-            setForm({ category: "", description: "", amount: 0 });
-            setOpen(true);
-          }}
-        >
-          Create
-        </Button>
+        <Stack direction="row" spacing={1} alignItems="center">
+          <TextField
+            size="small"
+            placeholder="Filter by category..."
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+          />
+          <Button
+            variant="outlined"
+            onClick={() => {
+              setPage(1);
+              load();
+            }}
+          >
+            Apply
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => {
+              setForm({ category: "", description: "", amount: 0 });
+              setOpen(true);
+            }}
+          >
+            Create
+          </Button>
+        </Stack>
       </Stack>
+
+      {error ? <Alert severity="error">{error}</Alert> : null}
 
       <DataTable
         rows={items}
@@ -67,6 +102,8 @@ export const ExpensesPage = () => {
         page={page}
         rowsPerPage={limit}
         total={total}
+        loading={loading}
+        emptyText="No expenses found"
         onPageChange={setPage}
         onRowsPerPageChange={(v) => {
           setLimit(v);
@@ -98,9 +135,14 @@ export const ExpensesPage = () => {
             variant="contained"
             disabled={!form.category || form.amount <= 0}
             onClick={async () => {
-              await apiClient.post("/expenses", { category: form.category, description: form.description || undefined, amount: form.amount });
-              setOpen(false);
-              await load();
+              try {
+                await apiClient.post("/expenses", { category: form.category, description: form.description || undefined, amount: form.amount });
+                showToast({ severity: "success", message: "Expense created" });
+                setOpen(false);
+                await load();
+              } catch (err: any) {
+                showToast({ severity: "error", message: err?.response?.data?.message ?? "Create failed" });
+              }
             }}
           >
             Save

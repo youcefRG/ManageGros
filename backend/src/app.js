@@ -17,6 +17,7 @@ const { reportRoutes } = require("./routes/report.routes");
 const { deliveryRoutes } = require("./routes/delivery.routes");
 const { paymentRoutes } = require("./routes/payment.routes");
 const { expenseRoutes } = require("./routes/expense.routes");
+const { userRoutes } = require("./routes/user.routes");
 const { env } = require("./config/env");
 
 const createApp = () => {
@@ -64,6 +65,7 @@ const createApp = () => {
   app.use("/api/payments", paymentRoutes);
   app.use("/api/expenses", expenseRoutes);
   app.use("/api/reports", reportRoutes);
+  app.use("/api/users", userRoutes);
 
   app.use(errorMiddleware);
 

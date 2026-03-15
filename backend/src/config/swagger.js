@@ -326,6 +326,20 @@ const swaggerSpec = {
         responses: { 200: { description: "OK", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiResponse" } } } } }
       }
     },
+    "/invoices/{id}/pdf": {
+      get: {
+        tags: ["Invoices"],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        responses: {
+          200: {
+            description: "OK",
+            content: {
+              "application/pdf": { schema: { type: "string", format: "binary" } }
+            }
+          }
+        }
+      }
+    },
     "/reports/sales": {
       get: {
         tags: ["Reports"],
@@ -388,6 +402,13 @@ const swaggerSpec = {
           { name: "workerId", in: "query", schema: { type: "string" } },
           { name: "orderId", in: "query", schema: { type: "string" } }
         ],
+        responses: { 200: { description: "OK", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiResponse" } } } } }
+      }
+    },
+    "/deliveries/{id}": {
+      get: {
+        tags: ["Deliveries"],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         responses: { 200: { description: "OK", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiResponse" } } } } }
       }
     },
@@ -509,6 +530,18 @@ const swaggerSpec = {
         tags: ["Payments"],
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         responses: { 200: { description: "OK", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiResponse" } } } }, 404: { description: "Not found" } }
+      }
+    },
+    "/users": {
+      get: {
+        tags: ["Users"],
+        parameters: [
+          { name: "page", in: "query", schema: { type: "integer" } },
+          { name: "limit", in: "query", schema: { type: "integer" } },
+          { name: "role", in: "query", schema: { type: "string" } },
+          { name: "search", in: "query", schema: { type: "string" } }
+        ],
+        responses: { 200: { description: "OK", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiResponse" } } } } }
       }
     },
     "/expenses": {

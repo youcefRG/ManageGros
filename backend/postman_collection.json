@@ -152,6 +152,18 @@
               "raw": "{\n  \"orderId\": \"REPLACE_ORDER_ID\",\n  \"paymentStatus\": \"unpaid\"\n}"
             }
           }
+        },
+        {
+          "name": "Get invoice PDF",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/invoices/REPLACE_INVOICE_ID/pdf",
+              "host": ["{{baseUrl}}"],
+              "path": ["invoices", "REPLACE_INVOICE_ID", "pdf"]
+            }
+          }
         }
       ]
     },

@@ -10,5 +10,6 @@ router.use(authMiddleware);
 router.get("/", invoiceController.list);
 router.post("/", roleMiddleware("admin", "stock_manager"), invoiceController.create);
 router.get("/:id", invoiceController.getById);
+router.get("/:id/pdf", invoiceController.getPdf);
 
 module.exports = { invoiceRoutes: router };

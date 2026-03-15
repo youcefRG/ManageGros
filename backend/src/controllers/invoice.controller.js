@@ -3,6 +3,7 @@ const { asyncHandler } = require("../utils/async-handler");
 const { ok } = require("../utils/response");
 const { getPagination } = require("../utils/pagination");
 const invoiceService = require("../services/invoice.service");
+const { generateInvoicePdfBuffer } = require("../services/invoice-pdf.service");
 
 const createSchema = z.object({
   orderId: z.string().min(1),
@@ -26,4 +27,12 @@ const create = asyncHandler(async (req, res) => {
   return ok(res, { invoice }, "Invoice created");
 });
 
-module.exports = { list, getById, create };
+const getPdf = asyncHandler(async (req, res) => {
+  const invoice = await invoiceService.getById({ currentUser: req.user, id: req.params.id });
+  const buffer = await generateInvoicePdfBuffer({ invoice });
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", `inline; filename="invoice-${invoice.id}.pdf"`);
+  return res.status(200).send(buffer);
+});
+
+module.exports = { list, getById, create, getPdf };

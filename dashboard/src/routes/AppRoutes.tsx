@@ -1,18 +1,20 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { Suspense, lazy } from "react";
 import { DashboardLayout } from "../layouts/DashboardLayout";
-import { LoginPage } from "../pages/auth/LoginPage";
-import { SignupPage } from "../pages/auth/SignupPage";
-import { DashboardPage } from "../pages/dashboard/DashboardPage";
-import { ProductsPage } from "../pages/products/ProductsPage";
-import { ClientsPage } from "../pages/clients/ClientsPage";
-import { OrdersPage } from "../pages/orders/OrdersPage";
-import { DeliveriesPage } from "../pages/deliveries/DeliveriesPage";
-import { InvoicesPage } from "../pages/invoices/InvoicesPage";
-import { PaymentsPage } from "../pages/payments/PaymentsPage";
-import { ExpensesPage } from "../pages/expenses/ExpensesPage";
-import { ReportsPage } from "../pages/reports/ReportsPage";
-import { SettingsPage } from "../pages/settings/SettingsPage";
 import { useAuth } from "../hooks/useAuth";
+
+const LoginPage = lazy(() => import("../pages/auth/LoginPage").then((m) => ({ default: m.LoginPage })));
+const SignupPage = lazy(() => import("../pages/auth/SignupPage").then((m) => ({ default: m.SignupPage })));
+const DashboardPage = lazy(() => import("../pages/dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const ProductsPage = lazy(() => import("../pages/products/ProductsPage").then((m) => ({ default: m.ProductsPage })));
+const ClientsPage = lazy(() => import("../pages/clients/ClientsPage").then((m) => ({ default: m.ClientsPage })));
+const OrdersPage = lazy(() => import("../pages/orders/OrdersPage").then((m) => ({ default: m.OrdersPage })));
+const DeliveriesPage = lazy(() => import("../pages/deliveries/DeliveriesPage").then((m) => ({ default: m.DeliveriesPage })));
+const InvoicesPage = lazy(() => import("../pages/invoices/InvoicesPage").then((m) => ({ default: m.InvoicesPage })));
+const PaymentsPage = lazy(() => import("../pages/payments/PaymentsPage").then((m) => ({ default: m.PaymentsPage })));
+const ExpensesPage = lazy(() => import("../pages/expenses/ExpensesPage").then((m) => ({ default: m.ExpensesPage })));
+const ReportsPage = lazy(() => import("../pages/reports/ReportsPage").then((m) => ({ default: m.ReportsPage })));
+const SettingsPage = lazy(() => import("../pages/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 
 const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
   const { token } = useAuth();
@@ -23,8 +25,22 @@ const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
 export const AppRoutes = () => {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignupPage />} />
+      <Route
+        path="/login"
+        element={
+          <Suspense fallback={null}>
+            <LoginPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/signup"
+        element={
+          <Suspense fallback={null}>
+            <SignupPage />
+          </Suspense>
+        }
+      />
       <Route
         path="/"
         element={
@@ -33,16 +49,86 @@ export const AppRoutes = () => {
           </PrivateRoute>
         }
       >
-        <Route index element={<DashboardPage />} />
-        <Route path="products" element={<ProductsPage />} />
-        <Route path="clients" element={<ClientsPage />} />
-        <Route path="orders" element={<OrdersPage />} />
-        <Route path="deliveries" element={<DeliveriesPage />} />
-        <Route path="invoices" element={<InvoicesPage />} />
-        <Route path="payments" element={<PaymentsPage />} />
-        <Route path="expenses" element={<ExpensesPage />} />
-        <Route path="reports" element={<ReportsPage />} />
-        <Route path="settings" element={<SettingsPage />} />
+        <Route
+          index
+          element={
+            <Suspense fallback={null}>
+              <DashboardPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="products"
+          element={
+            <Suspense fallback={null}>
+              <ProductsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="clients"
+          element={
+            <Suspense fallback={null}>
+              <ClientsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="orders"
+          element={
+            <Suspense fallback={null}>
+              <OrdersPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="deliveries"
+          element={
+            <Suspense fallback={null}>
+              <DeliveriesPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="invoices"
+          element={
+            <Suspense fallback={null}>
+              <InvoicesPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="payments"
+          element={
+            <Suspense fallback={null}>
+              <PaymentsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="expenses"
+          element={
+            <Suspense fallback={null}>
+              <ExpensesPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="reports"
+          element={
+            <Suspense fallback={null}>
+              <ReportsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="settings"
+          element={
+            <Suspense fallback={null}>
+              <SettingsPage />
+            </Suspense>
+          }
+        />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

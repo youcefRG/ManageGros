@@ -93,4 +93,9 @@ const list = asyncHandler(async (req, res) => {
   return ok(res, { items: result.items, total: result.total, page: pagination.page, limit: pagination.limit }, "");
 });
 
-module.exports = { list, assign, start, complete, events, proof };
+const getById = asyncHandler(async (req, res) => {
+  const delivery = await deliveryService.getById({ currentUser: req.user, id: req.params.id });
+  return ok(res, { delivery }, "");
+});
+
+module.exports = { list, getById, assign, start, complete, events, proof };

@@ -1,5 +1,6 @@
 import {
   Paper,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -23,6 +24,8 @@ type Props<T> = {
   page: number;
   rowsPerPage: number;
   total: number;
+  loading?: boolean;
+  emptyText?: string;
   onPageChange: (page: number) => void;
   onRowsPerPageChange: (rowsPerPage: number) => void;
 };
@@ -33,6 +36,8 @@ export const DataTable = <T,>({
   page,
   rowsPerPage,
   total,
+  loading,
+  emptyText,
   onPageChange,
   onRowsPerPageChange
 }: Props<T>) => {
@@ -49,13 +54,31 @@ export const DataTable = <T,>({
           </TableRow>
         </TableHead>
         <TableBody>
-          {rows.map((row, idx) => (
-            <TableRow key={idx} hover>
-              {columns.map((c) => (
-                <TableCell key={c.key}>{c.render(row)}</TableCell>
-              ))}
-            </TableRow>
-          ))}
+          {loading
+            ? Array.from({ length: Math.min(rowsPerPage, 10) }).map((_, idx) => (
+                <TableRow key={idx}>
+                  {columns.map((c) => (
+                    <TableCell key={c.key}>
+                      <Skeleton variant="text" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            : rows.length
+              ? rows.map((row, idx) => (
+                  <TableRow key={idx} hover>
+                    {columns.map((c) => (
+                      <TableCell key={c.key}>{c.render(row)}</TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              : (
+                  <TableRow>
+                    <TableCell colSpan={columns.length} sx={{ py: 6, textAlign: "center", color: "text.secondary" }}>
+                      {emptyText ?? "No data"}
+                    </TableCell>
+                  </TableRow>
+                )}
         </TableBody>
       </Table>
       <TablePagination

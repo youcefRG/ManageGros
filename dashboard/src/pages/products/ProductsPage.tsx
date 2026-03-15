@@ -1,6 +1,8 @@
 import {
+  Alert,
   Box,
   Button,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -17,7 +19,9 @@ import { useEffect, useMemo, useState } from "react";
 import { apiClient } from "../../api/apiClient";
 import type { ApiResponse, Paginated } from "../../api/types";
 import type { Product } from "../../api/models";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { DataTable } from "../../components/DataTable";
+import { useToast } from "../../components/ToastProvider";
 import { formatCurrency } from "../../utils/formatCurrency";
 
 type ProductInput = {
@@ -29,13 +33,18 @@ type ProductInput = {
 };
 
 export const ProductsPage = () => {
+  const { showToast } = useToast();
   const [items, setItems] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Product | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [form, setForm] = useState<ProductInput>({
     name: "",
     category: "",
@@ -45,11 +54,19 @@ export const ProductsPage = () => {
   });
 
   const load = async () => {
-    const q = new URLSearchParams({ page: String(page), limit: String(limit) });
-    if (search) q.set("search", search);
-    const res = await apiClient.get<ApiResponse<Paginated<Product>>>(`/products?${q.toString()}`);
-    setItems(res.data.data.items);
-    setTotal(res.data.data.total);
+    setLoading(true);
+    setError(null);
+    try {
+      const q = new URLSearchParams({ page: String(page), limit: String(limit) });
+      if (search) q.set("search", search);
+      const res = await apiClient.get<ApiResponse<Paginated<Product>>>(`/products?${q.toString()}`);
+      setItems(res.data.data.items);
+      setTotal(res.data.data.total);
+    } catch (err: any) {
+      setError(err?.response?.data?.message ?? "Failed to load products");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -58,7 +75,16 @@ export const ProductsPage = () => {
 
   const columns = useMemo(
     () => [
-      { key: "name", header: "Name", render: (p: Product) => p.name },
+      {
+        key: "name",
+        header: "Name",
+        render: (p: Product) => (
+          <Stack direction="row" spacing={1} alignItems="center">
+            <span>{p.name}</span>
+            {p.stockQuantity <= 10 ? <Chip size="small" color="warning" label="Low stock" /> : null}
+          </Stack>
+        )
+      },
       { key: "category", header: "Category", render: (p: Product) => p.category },
       { key: "purchase", header: "Purchase Price", render: (p: Product) => formatCurrency(p.purchasePrice) },
       { key: "sale", header: "Sale Price", render: (p: Product) => formatCurrency(p.salePrice) },
@@ -87,10 +113,7 @@ export const ProductsPage = () => {
             <IconButton
               size="small"
               color="error"
-              onClick={async () => {
-                await apiClient.delete(`/products/${p.id}`);
-                await load();
-              }}
+              onClick={() => setConfirmDelete(p)}
             >
               <DeleteIcon fontSize="small" />
             </IconButton>
@@ -135,12 +158,16 @@ export const ProductsPage = () => {
         </Stack>
       </Stack>
 
+      {error ? <Alert severity="error">{error}</Alert> : null}
+
       <DataTable
         rows={items}
         columns={columns}
         page={page}
         rowsPerPage={limit}
         total={total}
+        loading={loading}
+        emptyText="No products found"
         onPageChange={setPage}
         onRowsPerPageChange={(v) => {
           setLimit(v);
@@ -183,16 +210,44 @@ export const ProductsPage = () => {
           <Button
             variant="contained"
             onClick={async () => {
-              if (editing) await apiClient.put(`/products/${editing.id}`, form);
-              else await apiClient.post("/products", form);
-              setOpen(false);
-              await load();
+              try {
+                if (editing) await apiClient.put(`/products/${editing.id}`, form);
+                else await apiClient.post("/products", form);
+                showToast({ severity: "success", message: editing ? "Product updated" : "Product created" });
+                setOpen(false);
+                await load();
+              } catch (err: any) {
+                showToast({ severity: "error", message: err?.response?.data?.message ?? "Save failed" });
+              }
             }}
           >
             Save
           </Button>
         </DialogActions>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        title="Delete product"
+        description={confirmDelete ? `Delete "${confirmDelete.name}"?` : ""}
+        confirmText="Delete"
+        loading={deleting}
+        onClose={() => setConfirmDelete(null)}
+        onConfirm={async () => {
+          if (!confirmDelete) return;
+          setDeleting(true);
+          try {
+            await apiClient.delete(`/products/${confirmDelete.id}`);
+            showToast({ severity: "success", message: "Product deleted" });
+            setConfirmDelete(null);
+            await load();
+          } catch (err: any) {
+            showToast({ severity: "error", message: err?.response?.data?.message ?? "Delete failed" });
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
     </Stack>
   );
 };

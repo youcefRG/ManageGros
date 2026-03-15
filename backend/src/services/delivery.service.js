@@ -18,6 +18,13 @@ const list = async ({ currentUser, filters, pagination }) => {
   return deliveryRepo.listDeliveries({ where, ...pagination });
 };
 
+const getById = async ({ currentUser, id }) => {
+  const delivery = await deliveryRepo.getDeliveryById(id);
+  if (!delivery) throw new ApiError(404, "Not found");
+  assertDeliveryAccess(currentUser, delivery);
+  return delivery;
+};
+
 const assign = async ({ currentUser, orderId, workerId, vehicle }) => {
   if (!["admin", "stock_manager"].includes(currentUser.role)) throw new ApiError(403, "Forbidden");
 
@@ -122,4 +129,4 @@ const proof = async ({ currentUser, input }) => {
   });
 };
 
-module.exports = { list, assign, start, complete, logEvent, proof };
+module.exports = { list, getById, assign, start, complete, logEvent, proof };

@@ -16,10 +16,19 @@ const ExpensesPage = lazy(() => import("../pages/expenses/ExpensesPage").then((m
 const ReportsPage = lazy(() => import("../pages/reports/ReportsPage").then((m) => ({ default: m.ReportsPage })));
 const SettingsPage = lazy(() => import("../pages/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const UsersPage = lazy(() => import("../pages/users/UsersPage").then((m) => ({ default: m.UsersPage })));
+const SuppliersPage = lazy(() => import("../pages/suppliers/SuppliersPage").then((m) => ({ default: m.SuppliersPage })));
+const SupplierInvoicesPage = lazy(() => import("../pages/suppliers/SupplierInvoicesPage").then((m) => ({ default: m.SupplierInvoicesPage })));
 
 const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
-  const { token } = useAuth();
+  const { token, user, status } = useAuth();
+  
   if (!token) return <Navigate to="/login" replace />;
+  
+  // If user is loaded and not admin, logout and redirect to login
+  if (status !== "loading" && user && user.role !== "admin") {
+    return <Navigate to="/login" replace />;
+  }
+  
   return <>{children}</>;
 };
 
@@ -115,10 +124,26 @@ export const AppRoutes = () => {
           }
         />
         <Route
-          path="reports"
+          path="users"
           element={
             <Suspense fallback={null}>
-              <ReportsPage />
+              <UsersPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="suppliers"
+          element={
+            <Suspense fallback={null}>
+              <SuppliersPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="supplier-invoices"
+          element={
+            <Suspense fallback={null}>
+              <SupplierInvoicesPage />
             </Suspense>
           }
         />

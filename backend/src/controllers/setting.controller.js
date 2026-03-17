@@ -12,4 +12,9 @@ const updateSettings = asyncHandler(async (req, res) => {
   return ok(res, { settings }, "Settings updated successfully");
 });
 
-module.exports = { getSettings, updateSettings };
+const resetSettings = asyncHandler(async (_req, res) => {
+  const settings = await settingService.resetSettings();
+  return ok(res, { settings }, "Settings reset successfully");
+});
+
+module.exports = { getSettings, updateSettings, resetSettings };

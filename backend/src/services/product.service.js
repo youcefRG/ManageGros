@@ -2,8 +2,8 @@ const { prisma } = require("../config/database");
 const { ApiError } = require("../utils/api-error");
 const productRepo = require("../repositories/product.repository");
 
-const list = async ({ search, category, pagination }) => {
-  return productRepo.listProducts({ search, category, ...pagination });
+const list = async ({ search, category, supplierId, pagination }) => {
+  return productRepo.listProducts({ search, category, supplierId, ...pagination });
 };
 
 const getById = async (id) => {
@@ -18,6 +18,8 @@ const create = async (input) => {
       data: {
         name: input.name,
         category: input.category,
+        barcode: input.barcode,
+        supplierId: input.supplierId,
         purchasePrice: input.purchasePrice,
         salePrice: input.salePrice,
         stockQuantity: input.stockQuantity
@@ -50,6 +52,8 @@ const update = async (id, input) => {
       data: {
         name: input.name ?? undefined,
         category: input.category ?? undefined,
+        barcode: input.barcode ?? undefined,
+        supplierId: input.supplierId ?? undefined,
         purchasePrice: input.purchasePrice ?? undefined,
         salePrice: input.salePrice ?? undefined,
         stockQuantity: typeof input.stockQuantity === "number" ? newStock : undefined

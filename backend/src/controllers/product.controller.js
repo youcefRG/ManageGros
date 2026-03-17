@@ -7,6 +7,8 @@ const productService = require("../services/product.service");
 const createSchema = z.object({
   name: z.string().min(2),
   category: z.string().min(1),
+  barcode: z.string().optional(),
+  supplierId: z.string().optional(),
   purchasePrice: z.coerce.number().nonnegative(),
   salePrice: z.coerce.number().nonnegative(),
   stockQuantity: z.coerce.number().int().nonnegative()
@@ -15,6 +17,8 @@ const createSchema = z.object({
 const updateSchema = z.object({
   name: z.string().min(2).optional(),
   category: z.string().min(1).optional(),
+  barcode: z.string().optional(),
+  supplierId: z.string().optional(),
   purchasePrice: z.coerce.number().nonnegative().optional(),
   salePrice: z.coerce.number().nonnegative().optional(),
   stockQuantity: z.coerce.number().int().nonnegative().optional()
@@ -24,7 +28,8 @@ const list = asyncHandler(async (req, res) => {
   const pagination = getPagination(req.query);
   const search = req.query.search ? String(req.query.search) : null;
   const category = req.query.category ? String(req.query.category) : null;
-  const { items, total } = await productService.list({ search, category, pagination });
+  const supplierId = req.query.supplierId ? String(req.query.supplierId) : null;
+  const { items, total } = await productService.list({ search, category, supplierId, pagination });
   return ok(res, { items, total, page: pagination.page, limit: pagination.limit }, "");
 });
 

@@ -30,7 +30,13 @@ export const login = createAsyncThunk(
   async (input: { phone: string; password: string }, { rejectWithValue }) => {
     try {
       const res = await apiClient.post<ApiResponse<{ token: string; user: User }>>("/auth/login", input);
-      return res.data.data;
+      const { user, token } = res.data.data;
+
+      if (user.role !== "admin") {
+        return rejectWithValue("Access denied: Only administrators can access the dashboard.");
+      }
+
+      return { user, token };
     } catch (err: any) {
       const message = err?.response?.data?.message ?? "Login failed";
       return rejectWithValue(message);
@@ -41,7 +47,14 @@ export const login = createAsyncThunk(
 export const fetchMe = createAsyncThunk("auth/me", async (_, { rejectWithValue }) => {
   try {
     const res = await apiClient.get<ApiResponse<{ user: User }>>("/auth/me");
-    return res.data.data.user;
+    const user = res.data.data.user;
+
+    if (user.role !== "admin") {
+      clearToken();
+      return rejectWithValue("Access denied: Only administrators can access the dashboard.");
+    }
+
+    return user;
   } catch (err: any) {
     const message = err?.response?.data?.message ?? "Failed to load user";
     return rejectWithValue(message);
@@ -79,8 +92,12 @@ const authSlice = createSlice({
       .addCase(fetchMe.fulfilled, (state, action) => {
         state.user = action.payload;
       })
-      .addCase(fetchMe.rejected, (state) => {
+      .addCase(fetchMe.rejected, (state, action) => {
         state.user = null;
+        state.token = null;
+        state.status = "failed";
+        state.error = (action.payload as string) ?? "Session expired";
+        clearToken();
       });
   }
 });

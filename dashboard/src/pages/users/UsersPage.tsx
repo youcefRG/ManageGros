@@ -23,9 +23,11 @@ import type { User } from "../../api/models";
 import { DataTable } from "../../components/DataTable";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useToast } from "../../components/ToastProvider";
-import { useDebounce } from "../../hooks/useDebounce";
+import useDebounce from "../../hooks/useDebounce";
+import { useAuth } from "../../hooks/useAuth";
 
 export const UsersPage = () => {
+  const { user: currentUser } = useAuth();
   const { showToast } = useToast();
   const [items, setItems] = useState<User[]>([]);
   const [total, setTotal] = useState(0);
@@ -35,6 +37,9 @@ export const UsersPage = () => {
   const debouncedSearch = useDebounce(search, 500);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const isAdmin = currentUser?.role === "admin";
+  const canManage = isAdmin;
 
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -50,8 +55,8 @@ export const UsersPage = () => {
       const q = new URLSearchParams({ page: String(page), limit: String(limit) });
       if (debouncedSearch) q.set("search", debouncedSearch);
       const res = await apiClient.get<ApiResponse<Paginated<User>>>(`/users?${q.toString()}`);
-      setItems(res.data.data.items);
-      setTotal(res.data.data.total);
+      setItems(res.data?.data?.items || []);
+      setTotal(res.data?.data?.total || 0);
     } catch (err: any) {
       setError(err?.response?.data?.message ?? "Failed to load users");
     } finally {
@@ -66,7 +71,9 @@ export const UsersPage = () => {
   const handleSave = async () => {
     try {
       if (editingId) {
-        await apiClient.put(`/users/${editingId}`, form);
+        const payload: any = { ...form };
+        if (!payload.password) delete payload.password;
+        await apiClient.put(`/users/${editingId}`, payload);
         showToast({ severity: "success", message: "User updated" });
       } else {
         await apiClient.post("/users", form);
@@ -75,7 +82,9 @@ export const UsersPage = () => {
       setOpen(false);
       await load();
     } catch (err: any) {
-      showToast({ severity: "error", message: err?.response?.data?.message ?? "Save failed" });
+      const msg = err?.response?.data?.message ?? "Save failed";
+      const detail = err?.response?.data?.details?.[0]?.message;
+      showToast({ severity: "error", message: detail ? `${msg}: ${detail}` : msg });
     }
   };
 
@@ -107,6 +116,7 @@ export const UsersPage = () => {
           <Stack direction="row" spacing={1}>
             <Button
               size="small"
+              disabled={!canManage}
               onClick={() => {
                 setEditingId(u.id);
                 setForm({ name: u.name, phone: u.phone, role: u.role, password: "" });
@@ -118,6 +128,7 @@ export const UsersPage = () => {
             <Button
               size="small"
               color="error"
+              disabled={!canManage}
               onClick={() => setConfirmDelete(u)}
             >
               Delete
@@ -126,7 +137,7 @@ export const UsersPage = () => {
         )
       }
     ],
-    [items]
+    [items, canManage]
   );
 
   return (
@@ -144,6 +155,7 @@ export const UsersPage = () => {
           <Button
             variant="contained"
             startIcon={<AddIcon />}
+            disabled={!canManage}
             onClick={() => {
               setEditingId(null);
               setForm({ name: "", phone: "", role: "delivery_worker", password: "" });
@@ -210,7 +222,11 @@ export const UsersPage = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleSave}>
+          <Button
+            variant="contained"
+            onClick={handleSave}
+            disabled={!form.name || !form.phone || (!editingId && !form.password)}
+          >
             Save
           </Button>
         </DialogActions>

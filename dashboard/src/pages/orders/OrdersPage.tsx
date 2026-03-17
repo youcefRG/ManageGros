@@ -2,6 +2,7 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -12,50 +13,31 @@ import {
   MenuItem,
   Select,
   Stack,
-  TextField,
-  Typography
+  Typography,
+  Divider,
+  List,
+  ListItem,
+  ListItemText
 } from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import type { SelectChangeEvent } from "@mui/material/Select";
 import { useEffect, useMemo, useState } from "react";
 import { apiClient } from "../../api/apiClient";
 import type { ApiResponse, Paginated } from "../../api/types";
-import type { Client, Order, Product } from "../../api/models";
+import type { Order } from "../../api/models";
 import { DataTable } from "../../components/DataTable";
-import { FormModal } from "../../components/FormModal";
 import { useToast } from "../../components/ToastProvider";
 import { formatCurrency } from "../../utils/formatCurrency";
-import { useAuth } from "../../hooks/useAuth";
-
-type OrderStatus = "pending" | "preparing" | "delivering" | "completed";
-
-type OrderCreateInput = {
-  clientId: string;
-  workerId?: string;
-  items: Array<{ productId: string; quantity: number }>;
-};
 
 export const OrdersPage = () => {
   const { showToast } = useToast();
-  const { user } = useAuth();
   const [items, setItems] = useState<Order[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(Page => 1);
   const [limit, setLimit] = useState(20);
-  const [status, setStatus] = useState<OrderStatus | "">("");
+  const [status, setStatus] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [open, setOpen] = useState(false);
-  const [clients, setClients] = useState<Client[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [workers, setWorkers] = useState<Array<{ id: string; name: string; phone: string }>>([]);
-  const [orderForm, setOrderForm] = useState<OrderCreateInput>({
-    clientId: "",
-    workerId: "",
-    items: [{ productId: "", quantity: 1 }]
-  });
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsOrder, setDetailsOrder] = useState<Order | null>(null);
@@ -80,27 +62,33 @@ export const OrdersPage = () => {
     load();
   }, [page, limit, status]);
 
-  const loadRefs = async () => {
-    const [clientsRes, productsRes] = await Promise.all([
-      apiClient.get<ApiResponse<Paginated<Client>>>("/clients?page=1&limit=100"),
-      apiClient.get<ApiResponse<Paginated<Product>>>("/products?page=1&limit=100")
-    ]);
-    setClients(clientsRes.data.data.items);
-    setProducts(productsRes.data.data.items);
-
-    if (user?.role === "admin") {
-      const workersRes = await apiClient.get<ApiResponse<Paginated<any>>>("/users?page=1&limit=100&role=delivery_worker");
-      setWorkers(workersRes.data.data.items);
-    } else {
-      setWorkers([]);
-    }
-  };
-
   const columns = useMemo(
     () => [
-      { key: "id", header: "Order ID", render: (o: Order) => o.id },
+      { key: "id", header: "Order ID", render: (o: Order) => <Typography variant="caption" sx={{ fontFamily: "monospace" }}>{o.id}</Typography> },
       { key: "client", header: "Client", render: (o: Order) => o.client?.name ?? o.clientId },
-      { key: "status", header: "Status", render: (o: Order) => o.status },
+      {
+        key: "status",
+        header: "Status",
+        render: (o: Order) => (
+          <Chip
+            label={o.status.toUpperCase()}
+            size="small"
+            sx={{
+              bgcolor:
+                o.status === "completed"
+                  ? "#4caf50"
+                  : o.status === "prepared"
+                  ? "#4caf50"
+                  : o.status === "delivering"
+                  ? "#2196f3"
+                  : o.status === "preparing"
+                  ? "#ff9800"
+                  : "#9e9e9e",
+              color: "white"
+            }}
+          />
+        )
+      },
       { key: "date", header: "Date", render: (o: Order) => new Date(o.createdAt).toLocaleString() },
       { key: "total", header: "Total", render: (o: Order) => (o.invoice ? formatCurrency(o.invoice.totalAmount) : "—") },
       {
@@ -126,32 +114,6 @@ export const OrdersPage = () => {
             <VisibilityIcon fontSize="small" />
           </IconButton>
         )
-      },
-      {
-        key: "update",
-        header: "Update Status",
-        render: (o: Order) => (
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <Select
-              value={o.status}
-              onChange={async (e: SelectChangeEvent) => {
-                const next = e.target.value as OrderStatus;
-                try {
-                  await apiClient.put(`/orders/${o.id}`, { status: next });
-                  showToast({ severity: "success", message: "Order updated" });
-                  await load();
-                } catch (err: any) {
-                  showToast({ severity: "error", message: err?.response?.data?.message ?? "Update failed" });
-                }
-              }}
-            >
-              <MenuItem value="pending">pending</MenuItem>
-              <MenuItem value="preparing">preparing</MenuItem>
-              <MenuItem value="delivering">delivering</MenuItem>
-              <MenuItem value="completed">completed</MenuItem>
-            </Select>
-          </FormControl>
-        )
       }
     ],
     [items]
@@ -160,37 +122,25 @@ export const OrdersPage = () => {
   return (
     <Stack spacing={2}>
       <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }} justifyContent="space-between">
-        <Typography variant="h5">Orders</Typography>
-        <Stack direction="row" spacing={1} alignItems="center">
-          <FormControl size="small" sx={{ minWidth: 180 }}>
-            <InputLabel>Status</InputLabel>
-            <Select
-              label="Status"
-              value={status}
-              onChange={(e) => {
-                setPage(1);
-                setStatus(e.target.value as any);
-              }}
-            >
-              <MenuItem value="">All</MenuItem>
-              <MenuItem value="pending">pending</MenuItem>
-              <MenuItem value="preparing">preparing</MenuItem>
-              <MenuItem value="delivering">delivering</MenuItem>
-              <MenuItem value="completed">completed</MenuItem>
-            </Select>
-          </FormControl>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={async () => {
-              await loadRefs();
-              setOrderForm({ clientId: "", workerId: "", items: [{ productId: "", quantity: 1 }] });
-              setOpen(true);
+        <Typography variant="h5">Orders (View Only)</Typography>
+        <FormControl size="small" sx={{ minWidth: 180 }}>
+          <InputLabel>Status</InputLabel>
+          <Select
+            label="Status"
+            value={status}
+            onChange={(e) => {
+              setPage(1);
+              setStatus(e.target.value as any);
             }}
           >
-            New Order
-          </Button>
-        </Stack>
+            <MenuItem value="">All</MenuItem>
+            <MenuItem value="pending">pending</MenuItem>
+            <MenuItem value="preparing">preparing</MenuItem>
+            <MenuItem value="prepared">prepared</MenuItem>
+            <MenuItem value="delivering">delivering</MenuItem>
+            <MenuItem value="completed">completed</MenuItem>
+          </Select>
+        </FormControl>
       </Stack>
 
       {error ? <Alert severity="error">{error}</Alert> : null}
@@ -210,150 +160,53 @@ export const OrdersPage = () => {
         }}
       />
 
-      <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="md">
-        <DialogTitle>Create order</DialogTitle>
-        <DialogContent>
-          <Box sx={{ mt: 1, display: "grid", gap: 2 }}>
-            <FormControl fullWidth>
-              <InputLabel>Client</InputLabel>
-              <Select
-                label="Client"
-                value={orderForm.clientId}
-                onChange={(e) => setOrderForm({ ...orderForm, clientId: e.target.value })}
-              >
-                {clients.map((c) => (
-                  <MenuItem key={c.id} value={c.id}>
-                    {c.name} ({c.phone})
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
-            {user?.role === "admin" ? (
-              <FormControl fullWidth>
-                <InputLabel>Delivery worker (optional)</InputLabel>
-                <Select
-                  label="Delivery worker (optional)"
-                  value={orderForm.workerId ?? ""}
-                  onChange={(e) => setOrderForm({ ...orderForm, workerId: e.target.value })}
-                >
-                  <MenuItem value="">Auto</MenuItem>
-                  {workers.map((w) => (
-                    <MenuItem key={w.id} value={w.id}>
-                      {w.name} ({w.phone})
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            ) : null}
-
-            <Typography variant="subtitle2">Items</Typography>
-            {orderForm.items.map((it, idx) => (
-              <Box key={idx} sx={{ display: "grid", gridTemplateColumns: "1fr 140px 40px", gap: 1 }}>
-                <FormControl fullWidth size="small">
-                  <InputLabel>Product</InputLabel>
-                  <Select
-                    label="Product"
-                    value={it.productId}
-                    onChange={(e) => {
-                      const next = [...orderForm.items];
-                      next[idx] = { ...next[idx], productId: e.target.value };
-                      setOrderForm({ ...orderForm, items: next });
-                    }}
-                  >
-                    {products.map((p) => (
-                      <MenuItem key={p.id} value={p.id}>
-                        {p.name} ({p.category})
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                <TextField
-                  size="small"
-                  label="Qty"
-                  type="number"
-                  value={it.quantity}
-                  onChange={(e) => {
-                    const next = [...orderForm.items];
-                    next[idx] = { ...next[idx], quantity: Number(e.target.value) };
-                    setOrderForm({ ...orderForm, items: next });
-                  }}
-                />
-                <IconButton
-                  size="small"
-                  color="error"
-                  onClick={() => {
-                    const next = orderForm.items.filter((_, i) => i !== idx);
-                    setOrderForm({ ...orderForm, items: next.length ? next : [{ productId: "", quantity: 1 }] });
-                  }}
-                >
-                  ×
-                </IconButton>
+      <Dialog open={detailsOpen} onClose={() => setDetailsOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>Order Details</DialogTitle>
+        <DialogContent dividers>
+          {detailsLoading ? (
+            <Typography>Loading...</Typography>
+          ) : detailsOrder ? (
+            <Stack spacing={2}>
+              <Box>
+                <Typography variant="subtitle2" color="text.secondary">Order ID</Typography>
+                <Typography variant="body2">{detailsOrder.id}</Typography>
               </Box>
-            ))}
-            <Button
-              variant="outlined"
-              onClick={() => setOrderForm({ ...orderForm, items: [...orderForm.items, { productId: "", quantity: 1 }] })}
-              sx={{ width: "fit-content" }}
-            >
-              Add item
-            </Button>
-          </Box>
+              <Box>
+                <Typography variant="subtitle2" color="text.secondary">Client</Typography>
+                <Typography variant="body2">{detailsOrder.client?.name} ({detailsOrder.client?.phone})</Typography>
+              </Box>
+              <Divider />
+              <Typography variant="subtitle2">Items</Typography>
+              <List dense>
+                {detailsOrder.items?.map((item, idx) => (
+                  <ListItem key={idx}>
+                    <ListItemText
+                      primary={item.product?.name || item.productId}
+                      secondary={`Quantity: ${item.quantity}`}
+                    />
+                  </ListItem>
+                ))}
+              </List>
+              {detailsOrder.invoice && (
+                <>
+                  <Divider />
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Typography variant="subtitle1">Total Amount</Typography>
+                    <Typography variant="subtitle1" fontWeight="bold">
+                      {formatCurrency(detailsOrder.invoice.totalAmount)}
+                    </Typography>
+                  </Box>
+                </>
+              )}
+            </Stack>
+          ) : (
+            <Typography>No details found</Typography>
+          )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpen(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            onClick={async () => {
-              try {
-                const payload: any = { clientId: orderForm.clientId, items: orderForm.items };
-                if (user?.role === "admin" && orderForm.workerId) payload.workerId = orderForm.workerId;
-                await apiClient.post("/orders", payload);
-                showToast({ severity: "success", message: "Order created" });
-                setOpen(false);
-                await load();
-              } catch (err: any) {
-                showToast({ severity: "error", message: err?.response?.data?.message ?? "Create failed" });
-              }
-            }}
-            disabled={!orderForm.clientId || orderForm.items.some((i) => !i.productId || i.quantity <= 0)}
-          >
-            Create
-          </Button>
+          <Button onClick={() => setDetailsOpen(false)}>Close</Button>
         </DialogActions>
       </Dialog>
-
-      <FormModal open={detailsOpen} title="Order details" onClose={() => setDetailsOpen(false)} maxWidth="md">
-        <Box sx={{ pt: 1, pb: 2, display: "grid", gap: 1.5 }}>
-          {detailsLoading ? <Alert severity="info">Loading...</Alert> : null}
-          {detailsOrder ? (
-            <>
-              <Typography variant="body2">Order ID: {detailsOrder.id}</Typography>
-              <Typography variant="body2">Client: {detailsOrder.client?.name ?? detailsOrder.clientId}</Typography>
-              <Typography variant="body2">Status: {detailsOrder.status}</Typography>
-              <Typography variant="body2">Worker: {detailsOrder.worker?.name ?? detailsOrder.workerId}</Typography>
-              <Typography variant="body2">Date: {new Date(detailsOrder.createdAt).toLocaleString()}</Typography>
-              <Typography variant="subtitle2" sx={{ mt: 1 }}>
-                Items
-              </Typography>
-              <DataTable
-                rows={detailsOrder.items ?? []}
-                columns={[
-                  { key: "product", header: "Product", render: (it: any) => it.product?.name ?? it.productId },
-                  { key: "qty", header: "Qty", render: (it: any) => it.quantity },
-                  { key: "unit", header: "Unit", render: (it: any) => formatCurrency(it.product?.salePrice ?? 0) },
-                  { key: "total", header: "Total", render: (it: any) => formatCurrency((it.product?.salePrice ?? 0) * it.quantity) }
-                ]}
-                page={1}
-                rowsPerPage={50}
-                total={(detailsOrder.items ?? []).length}
-                onPageChange={() => {}}
-                onRowsPerPageChange={() => {}}
-              />
-            </>
-          ) : null}
-        </Box>
-      </FormModal>
     </Stack>
   );
 };

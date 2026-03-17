@@ -50,18 +50,6 @@ const create = async ({ currentUser, input }) => {
     const products = await tx.product.findMany({ where: { id: { in: productIds } } });
     if (products.length !== productIds.length) throw new ApiError(400, "Invalid product");
 
-    for (const item of input.items) {
-      const updated = await tx.product.updateMany({
-        where: { id: item.productId, stockQuantity: { gte: item.quantity } },
-        data: { stockQuantity: { decrement: item.quantity } }
-      });
-      if (updated.count !== 1) throw new ApiError(400, "Insufficient stock");
-
-      await tx.stockMovement.create({
-        data: { productId: item.productId, quantity: item.quantity, movementType: "out" }
-      });
-    }
-
     const order = await tx.order.create({
       data: {
         clientId: input.clientId,
@@ -80,9 +68,27 @@ const create = async ({ currentUser, input }) => {
 
 const update = async ({ currentUser, id, input }) => {
   return prisma.$transaction(async (tx) => {
-    const order = await tx.order.findUnique({ where: { id } });
+    const order = await tx.order.findUnique({ 
+      where: { id },
+      include: { items: true }
+    });
     if (!order) throw new ApiError(404, "Not found");
     if (currentUser.role === "delivery_worker" && order.workerId !== currentUser.id) throw new ApiError(403, "Forbidden");
+
+    // Reduce stock when moving to 'preparing' status
+    if (input.status === "preparing" && order.status === "pending") {
+      for (const item of order.items) {
+        const updated = await tx.product.updateMany({
+          where: { id: item.productId, stockQuantity: { gte: item.quantity } },
+          data: { stockQuantity: { decrement: item.quantity } }
+        });
+        if (updated.count !== 1) throw new ApiError(400, `Insufficient stock for product ${item.productId}`);
+
+        await tx.stockMovement.create({
+          data: { productId: item.productId, quantity: item.quantity, movementType: "out" }
+        });
+      }
+    }
 
     const updated = await tx.order.update({
       where: { id },

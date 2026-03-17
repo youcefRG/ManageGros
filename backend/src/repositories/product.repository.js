@@ -1,12 +1,24 @@
 const { prisma } = require("../config/database");
 
-const listProducts = async ({ search, category, skip, take }) => {
+const listProducts = async ({ search, category, supplierId, skip, take }) => {
   const where = {};
   if (category) where.category = category;
-  if (search) where.name = { contains: search, mode: "insensitive" };
+  if (supplierId) where.supplierId = supplierId;
+  if (search) {
+    where.OR = [
+      { name: { contains: search, mode: "insensitive" } },
+      { barcode: { equals: search } }
+    ];
+  }
 
   const [items, total] = await Promise.all([
-    prisma.product.findMany({ where, orderBy: { createdAt: "desc" }, skip, take }),
+    prisma.product.findMany({ 
+      where, 
+      orderBy: { createdAt: "desc" }, 
+      skip, 
+      take,
+      include: { supplier: true }
+    }),
     prisma.product.count({ where })
   ]);
 

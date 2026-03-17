@@ -1,11 +1,13 @@
 import {
+  Box,
   Divider,
   Drawer,
   List,
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Toolbar
+  Toolbar,
+  Typography
 } from "@mui/material";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import Inventory2Icon from "@mui/icons-material/Inventory2";
@@ -22,18 +24,34 @@ import { NavLink } from "react-router-dom";
 
 const drawerWidth = 260;
 
-const navItems = [
-  { to: "/", label: "Dashboard", icon: <DashboardIcon /> },
-  { to: "/products", label: "Products", icon: <Inventory2Icon /> },
-  { to: "/clients", label: "Clients", icon: <PeopleIcon /> },
-  { to: "/orders", label: "Orders", icon: <ReceiptLongIcon /> },
-  { to: "/deliveries", label: "Deliveries", icon: <LocalShippingIcon /> },
-  { to: "/invoices", label: "Invoices", icon: <DescriptionIcon /> },
-  { to: "/payments", label: "Payments", icon: <PaymentsIcon /> },
-  { to: "/expenses", label: "Expenses", icon: <MoneyOffIcon /> },
-  { to: "/reports", label: "Reports", icon: <BarChartIcon /> },
-  { to: "/settings", label: "Settings", icon: <SettingsIcon /> },
-  { to: "/users", label: "Users", icon: <ManageAccountsIcon /> }
+const sections = [
+  {
+    title: "General",
+    items: [
+      { to: "/", label: "Dashboard", icon: <DashboardIcon /> },
+      { to: "/products", label: "Products (View)", icon: <Inventory2Icon /> },
+      { to: "/orders", label: "Orders (View)", icon: <ReceiptLongIcon /> },
+    ]
+  },
+  {
+    title: "Finance Management",
+    items: [
+      { to: "/clients", label: "Clients", icon: <PeopleIcon /> },
+      { to: "/invoices", label: "Client Invoices", icon: <DescriptionIcon /> },
+      { to: "/supplier-invoices", label: "Supplier Invoices", icon: <ReceiptLongIcon /> },
+      { to: "/payments", label: "Payments", icon: <PaymentsIcon /> },
+      { to: "/expenses", label: "Expenses", icon: <MoneyOffIcon /> },
+      { to: "/reports", label: "Reports", icon: <BarChartIcon /> },
+    ]
+  },
+  {
+    title: "System Management",
+    items: [
+      { to: "/users", label: "Workers", icon: <ManageAccountsIcon /> },
+      { to: "/suppliers", label: "Suppliers", icon: <PeopleIcon /> },
+      { to: "/settings", label: "Settings", icon: <SettingsIcon /> },
+    ]
+  }
 ];
 
 type Props = {
@@ -46,26 +64,39 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: Props) => {
     <>
       <Toolbar />
       <Divider />
-      <List sx={{ px: 1 }}>
-        {navItems.map((item) => (
-          <ListItemButton
-            key={item.to}
-            component={NavLink}
-            to={item.to}
-            onClick={onMobileClose}
-            sx={{
-              borderRadius: 1,
-              mb: 0.5,
-              "&.active": {
-                bgcolor: "action.selected"
-              }
-            }}
+      {sections.map((section, idx) => (
+        <Box key={idx} sx={{ py: 1 }}>
+          <Typography
+            variant="caption"
+            sx={{ px: 3, py: 1, display: "block", color: "text.secondary", fontWeight: "bold", textTransform: "uppercase" }}
           >
-            <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
-            <ListItemText primary={item.label} />
-          </ListItemButton>
-        ))}
-      </List>
+            {section.title}
+          </Typography>
+          <List sx={{ px: 1 }}>
+            {section.items.map((item) => (
+              <ListItemButton
+                key={item.to}
+                component={NavLink}
+                to={item.to}
+                onClick={onMobileClose}
+                sx={{
+                  borderRadius: 1,
+                  mb: 0.5,
+                  "&.active": {
+                    bgcolor: "action.selected",
+                    color: "primary.main",
+                    "& .MuiListItemIcon-root": { color: "primary.main" }
+                  }
+                }}
+              >
+                <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
+                <ListItemText primary={item.label} primaryTypographyProps={{ variant: "body2", fontWeight: 500 }} />
+              </ListItemButton>
+            ))}
+          </List>
+          {idx < sections.length - 1 && <Divider sx={{ my: 1 }} />}
+        </Box>
+      ))}
     </>
   );
 

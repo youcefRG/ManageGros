@@ -17,4 +17,9 @@ const updateSettings = async (data) => {
   return getSettings();
 };
 
-module.exports = { getSettings, updateSettings };
+const resetSettings = async () => {
+  await prisma.setting.deleteMany();
+  return getSettings();
+};
+
+module.exports = { getSettings, updateSettings, resetSettings };

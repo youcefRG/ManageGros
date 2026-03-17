@@ -11,7 +11,7 @@ export const SignupPage = () => {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Role>("admin");
+  const role = "admin";
   const [status, setStatus] = useState<"idle" | "loading">("idle");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -19,7 +19,7 @@ export const SignupPage = () => {
   useEffect(() => {
     setError(null);
     setSuccess(null);
-  }, [name, phone, password, role]);
+  }, [name, phone, password]);
 
   const onSubmit = async () => {
     setStatus("loading");
@@ -31,7 +31,14 @@ export const SignupPage = () => {
       setSuccess("Account created. You can now sign in.");
       setTimeout(() => navigate("/login", { replace: true }), 500);
     } catch (err: any) {
-      const message = err?.response?.data?.message ?? err?.message ?? "Sign up failed";
+      const data = err?.response?.data;
+      let message = data?.message ?? err?.message ?? "Sign up failed";
+      
+      if (data?.data && Array.isArray(data.data)) {
+        const details = data.data.map((d: any) => d.message).join(", ");
+        message = `${message}: ${details}`;
+      }
+      
       setError(message);
     } finally {
       setStatus("idle");
@@ -43,33 +50,47 @@ export const SignupPage = () => {
       <Container maxWidth="sm">
         <Paper variant="outlined" sx={{ p: 4 }}>
           <Stack spacing={2}>
-            <Typography variant="h5">Create Account</Typography>
+            <Typography variant="h5">Admin Registration</Typography>
             <Typography variant="body2" color="text.secondary">
-              First user can be created without login. After that, only admins can create new users.
+              The first admin account can be created without login. Subsequent users (admins or workers) must be created from the dashboard's user management page.
             </Typography>
             {error ? <Alert severity="error">{error}</Alert> : null}
             {success ? <Alert severity="success">{success}</Alert> : null}
-            <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} fullWidth />
-            <TextField label="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} fullWidth />
+            <TextField
+              label="Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              fullWidth
+              required
+              helperText={name && name.length < 2 ? "Name must be at least 2 characters" : ""}
+              error={Boolean(name && name.length < 2)}
+            />
+            <TextField
+              label="Phone"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              fullWidth
+              required
+              helperText={phone && phone.length < 6 ? "Phone must be at least 6 characters" : ""}
+              error={Boolean(phone && phone.length < 6)}
+            />
             <TextField
               label="Password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               fullWidth
+              required
+              helperText={password && password.length < 6 ? "Password must be at least 6 characters" : ""}
+              error={Boolean(password && password.length < 6)}
             />
-            <TextField select label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)} fullWidth>
-              <MenuItem value="admin">admin</MenuItem>
-              <MenuItem value="stock_manager">stock_manager</MenuItem>
-              <MenuItem value="delivery_worker">delivery_worker</MenuItem>
-            </TextField>
             <Stack direction="row" spacing={1} justifyContent="flex-end">
               <Button variant="text" onClick={() => navigate("/login")}>
                 Back to login
               </Button>
               <Button
                 variant="contained"
-                disabled={status === "loading" || !name || !phone || !password}
+                disabled={status === "loading" || !name || name.length < 2 || !phone || phone.length < 6 || !password || password.length < 6}
                 onClick={onSubmit}
               >
                 {status === "loading" ? "Creating..." : "Create"}

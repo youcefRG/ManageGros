@@ -8,5 +8,6 @@ const router = express.Router();
 router.use(authMiddleware);
 router.get("/", settingController.getSettings);
 router.put("/", roleMiddleware("admin"), settingController.updateSettings);
+router.post("/reset", roleMiddleware("admin"), settingController.resetSettings);
 
 module.exports = { settingRoutes: router };

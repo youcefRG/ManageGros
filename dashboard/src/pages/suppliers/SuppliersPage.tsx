@@ -39,8 +39,6 @@ type SupplierInput = {
   address: string;
   taxId: string;
   registryNumber: string;
-  depositDate: string;
-  balance: number;
 };
 
 export const SuppliersPage = () => {
@@ -64,9 +62,7 @@ export const SuppliersPage = () => {
     email: "",
     address: "",
     taxId: "",
-    registryNumber: "",
-    depositDate: "",
-    balance: 0
+    registryNumber: ""
   });
 
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -138,9 +134,7 @@ export const SuppliersPage = () => {
                   email: s.email || "",
                   address: s.address || "",
                   taxId: s.taxId || "",
-                  registryNumber: s.registryNumber || "",
-                  depositDate: s.depositDate ? new Date(s.depositDate).toISOString().split('T')[0] : "",
-                  balance: Number(s.balance) || 0
+                  registryNumber: s.registryNumber || ""
                 });
                 setOpen(true);
               }}
@@ -174,7 +168,7 @@ export const SuppliersPage = () => {
             startIcon={<AddIcon />}
             onClick={() => {
               setEditing(null);
-              setForm({ name: "", contactName: "", phone: "", email: "", address: "", taxId: "", registryNumber: "", depositDate: "", balance: 0 });
+              setForm({ name: "", contactName: "", phone: "", email: "", address: "", taxId: "", registryNumber: "" });
               setOpen(true);
             }}
           >
@@ -221,12 +215,6 @@ export const SuppliersPage = () => {
             <Grid item xs={12} sm={6}>
               <TextField fullWidth label="Registry Number (RC)" value={form.registryNumber} onChange={(e) => setForm({ ...form, registryNumber: e.target.value })} margin="dense" />
             </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="Deposit Date" type="date" InputLabelProps={{ shrink: true }} value={form.depositDate} onChange={(e) => setForm({ ...form, depositDate: e.target.value })} margin="dense" />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="Initial Balance/Debt" type="number" value={form.balance} onChange={(e) => setForm({ ...form, balance: Number(e.target.value) })} margin="dense" />
-            </Grid>
           </Grid>
         </DialogContent>
         <DialogActions>
@@ -234,7 +222,6 @@ export const SuppliersPage = () => {
           <Button variant="contained" onClick={async () => {
             try {
               const payload = { ...form };
-              if (payload.depositDate) payload.depositDate = new Date(payload.depositDate).toISOString();
               if (editing) await apiClient.put(`/suppliers/${editing.id}`, payload);
               else await apiClient.post("/suppliers", payload);
               showToast({ severity: "success", message: "Supplier saved" });

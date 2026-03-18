@@ -11,7 +11,7 @@ const createSchema = z.object({
 });
 
 const updateSchema = z.object({
-  status: z.enum(["pending", "preparing", "delivering", "completed"]).optional()
+  status: z.enum(["pending", "preparing", "prepared", "delivering", "completed"]).optional()
 });
 
 const list = asyncHandler(async (req, res) => {
@@ -42,4 +42,9 @@ const update = asyncHandler(async (req, res) => {
   return ok(res, { order }, "Order updated");
 });
 
-module.exports = { list, getById, create, update };
+const remove = asyncHandler(async (req, res) => {
+  await orderService.remove({ currentUser: req.user, id: req.params.id });
+  return ok(res, { deleted: true }, "Order deleted");
+});
+
+module.exports = { list, getById, create, update, remove };

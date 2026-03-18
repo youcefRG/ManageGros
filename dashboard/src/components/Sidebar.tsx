@@ -13,7 +13,6 @@ import DashboardIcon from "@mui/icons-material/Dashboard";
 import Inventory2Icon from "@mui/icons-material/Inventory2";
 import PeopleIcon from "@mui/icons-material/People";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
-import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import DescriptionIcon from "@mui/icons-material/Description";
 import PaymentsIcon from "@mui/icons-material/Payments";
 import MoneyOffIcon from "@mui/icons-material/MoneyOff";
@@ -29,8 +28,8 @@ const sections = [
     title: "General",
     items: [
       { to: "/", label: "Dashboard", icon: <DashboardIcon /> },
-      { to: "/products", label: "Products (View)", icon: <Inventory2Icon /> },
-      { to: "/orders", label: "Orders (View)", icon: <ReceiptLongIcon /> },
+      { to: "/products", label: "Products", icon: <Inventory2Icon /> },
+      { to: "/orders", label: "Orders", icon: <ReceiptLongIcon /> },
     ]
   },
   {

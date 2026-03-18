@@ -75,7 +75,7 @@ const update = async ({ currentUser, id, input }) => {
     if (!order) throw new ApiError(404, "Not found");
     if (currentUser.role === "delivery_worker" && order.workerId !== currentUser.id) throw new ApiError(403, "Forbidden");
 
-    // Reduce stock when moving to 'preparing' status
+    // Reduce stock only once when moving pending -> preparing
     if (input.status === "preparing" && order.status === "pending") {
       for (const item of order.items) {
         const updated = await tx.product.updateMany({
@@ -90,6 +90,19 @@ const update = async ({ currentUser, id, input }) => {
       }
     }
 
+    // Restore stock only when moving preparing -> pending
+    if (input.status === "pending" && order.status === "preparing") {
+      for (const item of order.items) {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { stockQuantity: { increment: item.quantity } }
+        });
+        await tx.stockMovement.create({
+          data: { productId: item.productId, quantity: item.quantity, movementType: "in" }
+        });
+      }
+    }
+
     const updated = await tx.order.update({
       where: { id },
       data: { status: input.status ?? undefined }
@@ -99,4 +112,35 @@ const update = async ({ currentUser, id, input }) => {
   });
 };
 
-module.exports = { list, getById, create, update };
+const remove = async ({ currentUser, id }) => {
+  if (currentUser.role !== "admin") throw new ApiError(403, "Forbidden");
+
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({
+      where: { id },
+      include: { items: true }
+    });
+    if (!order) throw new ApiError(404, "Not found");
+
+    if (order.status === "preparing") {
+      for (const item of order.items) {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { stockQuantity: { increment: item.quantity } }
+        });
+        await tx.stockMovement.create({
+          data: { productId: item.productId, quantity: item.quantity, movementType: "in" }
+        });
+      }
+    }
+
+    if (order.status !== "pending" && order.status !== "preparing") {
+      throw new ApiError(400, "Cannot delete order after preparation has finished");
+    }
+
+    await tx.order.delete({ where: { id } });
+    return true;
+  });
+};
+
+module.exports = { list, getById, create, update, remove };
